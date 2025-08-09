@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simple Flappy Bird</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #87ceeb;
+    font-family: Arial, sans-serif;
+  }
+  canvas {
+    display: block;
+    margin: 20px auto;
+    border: 3px solid black;
+    background: #87ceeb;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="400" height="600"></canvas>
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  let bird = { x: 50, y: 300, radius: 15, velocity: 0 };
+  const gravity = 0.5;
+  const jump = -8;
+
+  let pipes = [];
+  const pipeWidth = 60;
+  const pipeGap = 150;
+  const pipeSpeed = 2;
+  let score = 0;
+  let gameOver = false;
+
+  function addPipe() {
+    const topHeight = Math.random() * (canvas.height - pipeGap - 100) + 50;
+    pipes.push({ x: canvas.width, y: 0, width: pipeWidth, height: topHeight });
+    pipes.push({ x: canvas.width, y: topHeight + pipeGap, width: pipeWidth, height: canvas.height - topHeight - pipeGap });
+  }
+
+  addPipe();
+
+  window.addEventListener('keydown', function(e) {
+    if (e.code === 'Space') {
+      if (!gameOver) {
+        bird.velocity = jump;
+      } else {
+        resetGame();
+      }
+    }
+  });
+
+  function resetGame() {
+    bird.y = canvas.height / 2;
+    bird.velocity = 0;
+    pipes = [];
+    score = 0;
+    gameOver = false;
+    addPipe();
+  }
+
+  function update() {
+    if (!gameOver) {
+      bird.velocity += gravity;
+      bird.y += bird.velocity;
+
+      for (let pipe of pipes) {
+        pipe.x -= pipeSpeed;
+      }
+
+      if (pipes.length > 0 && pipes[0].x + pipeWidth < 0) {
+        pipes.shift();
+        pipes.shift();
+        addPipe();
+        score++;
+      }
+
+      // Collision detection
+      for (let pipe of pipes) {
+        if (collides(bird, pipe)) {
+          gameOver = true;
+        }
+      }
+
+      if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+        gameOver = true;
+      }
+    }
+  }
+
+  function collides(circle, rect) {
+    let distX = Math.abs(circle.x - rect.x - rect.width / 2);
+    let distY = Math.abs(circle.y - rect.y - rect.height / 2);
+
+    if (distX > (rect.width/2 + circle.radius)) { return false; }
+    if (distY > (rect.height/2 + circle.radius)) { return false; }
+
+    if (distX <= (rect.width/2)) { return true; }
+    if (distY <= (rect.height/2)) { return true; }
+
+    let dx=distX - rect.width/2;
+    let dy=distY - rect.height/2;
+    return (dx*dx + dy*dy <= (circle.radius*circle.radius));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw bird
+    ctx.fillStyle = 'yellow';
+    ctx.beginPath();
+    ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'orange';
+    ctx.stroke();
+
+    // Draw pipes
+    ctx.fillStyle = 'green';
+    for (let pipe of pipes) {
+      ctx.fillRect(pipe.x, pipe.y, pipe.width, pipe.height);
+    }
+
+    // Draw score
+    ctx.fillStyle = 'black';
+    ctx.font = '30px Arial';
+    ctx.fillText('Score: ' + score, 10, 40);
+
+    // Draw game over
+    if (gameOver) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'white';
+      ctx.font = '50px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Game Over', canvas.width/2, canvas.height/2 - 20);
+      ctx.font = '25px Arial';
+      ctx.fillText('Press Space to Restart', canvas.width/2, canvas.height/2 + 30);
+      ctx.textAlign = 'start';
+    }
+  }
+
+  function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+  }
+
+  gameLoop();
+</script>
+</body>
+</html>
